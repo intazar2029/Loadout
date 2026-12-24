@@ -37,23 +37,27 @@ struct MacrosView: View {
                 Section {
                     ringsGrid
                         .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+                        .listRowBackground(LoadoutTheme.surface)
                 }
 
                 Section {
                     Button {
                         showQuickAdd = true
                     } label: {
-                        Label("Quick Add Calories & Protein", systemImage: "bolt.fill")
-                            .font(.headline)
-                            .foregroundStyle(.orange)
+                        Label("QUICK ADD CALORIES & PROTEIN", systemImage: "bolt.fill")
+                            .font(.subheadline.weight(.heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(LoadoutTheme.crimson)
                     }
+                    .listRowBackground(LoadoutTheme.surface)
                 }
 
                 Section {
                     if filteredMeals.isEmpty {
                         Text(favoritesOnly ? "No favorite meals yet." : "Save meals for one-tap logging.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.55))
+                            .listRowBackground(LoadoutTheme.surface)
                     } else {
                         ForEach(filteredMeals) { meal in
                             HStack(spacing: 12) {
@@ -62,21 +66,22 @@ struct MacrosView: View {
                                     try? modelContext.save()
                                 } label: {
                                     Image(systemName: meal.isFavorite ? "star.fill" : "star")
-                                        .foregroundStyle(meal.isFavorite ? .yellow : .secondary)
+                                        .foregroundStyle(meal.isFavorite ? LoadoutTheme.pulseRed : .white.opacity(0.35))
                                 }
                                 .buttonStyle(.plain)
 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(meal.name)
-                                        .font(.body.weight(.medium))
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(.white)
                                     Text("\(meal.calories) kcal · P \(Int(meal.protein))g · C \(Int(meal.carbs))g · F \(Int(meal.fats))g")
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.white.opacity(0.55))
                                 }
 
                                 Spacer()
 
-                                Button("Log") {
+                                Button("LOG") {
                                     let entry = MacroLogEntry(
                                         name: meal.name,
                                         calories: meal.calories,
@@ -88,8 +93,9 @@ struct MacrosView: View {
                                     modelContext.insert(entry)
                                     try? modelContext.save()
                                 }
+                                .font(.caption.weight(.heavy))
                                 .buttonStyle(.borderedProminent)
-                                .tint(.green)
+                                .tint(LoadoutTheme.crimson)
                                 .controlSize(.small)
                             }
                             .swipeActions(edge: .trailing) {
@@ -100,6 +106,7 @@ struct MacrosView: View {
                                     Label("Delete", systemImage: "trash")
                                 }
                             }
+                            .listRowBackground(LoadoutTheme.surface)
                         }
                     }
                 } header: {
@@ -120,26 +127,30 @@ struct MacrosView: View {
                     if todayEntries.isEmpty {
                         Text("Nothing logged today yet.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.55))
+                            .listRowBackground(LoadoutTheme.surface)
                     } else {
                         ForEach(todayEntries) { entry in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.name)
-                                        .font(.body.weight(.medium))
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(.white)
                                     Text(entry.loggedAt, format: .dateTime.hour().minute())
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.white.opacity(0.5))
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text("\(entry.calories) kcal")
-                                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                                        .font(.subheadline.weight(.bold).monospacedDigit())
+                                        .foregroundStyle(LoadoutTheme.pulseRed)
                                     Text("P \(Int(entry.protein))g · C \(Int(entry.carbs))g · F \(Int(entry.fats))g")
                                         .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.white.opacity(0.55))
                                 }
                             }
+                            .listRowBackground(LoadoutTheme.surface)
                         }
                         .onDelete { offsets in
                             for index in offsets {
@@ -150,8 +161,9 @@ struct MacrosView: View {
                     }
                 }
             }
+            .tacticalListStyle()
             .contentMargins(.bottom, 90, for: .scrollContent)
-            .navigationTitle("Macros")
+            .navigationTitle("MACROS")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Targets") { showTargetsSheet = true }
@@ -170,17 +182,21 @@ struct MacrosView: View {
                         }
                     } label: {
                         Image(systemName: "plus")
+                            .foregroundStyle(LoadoutTheme.crimson)
                     }
                 }
             }
             .sheet(isPresented: $showQuickAdd) {
                 QuickAddMacroSheet()
+                    .preferredColorScheme(.dark)
             }
             .sheet(isPresented: $showTargetsSheet) {
                 EditTargetsSheet(existing: targetsList.first)
+                    .preferredColorScheme(.dark)
             }
             .sheet(isPresented: $showNewSavedMeal) {
                 NewSavedMealSheet()
+                    .preferredColorScheme(.dark)
             }
             .onChange(of: presentQuickAddFromLink) { _, shouldOpen in
                 if shouldOpen {
@@ -200,32 +216,32 @@ struct MacrosView: View {
     private var ringsGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
             MacroRingCard(
-                title: "Calories",
+                title: "CALORIES",
                 current: Double(totalCalories),
                 target: Double(max(1, targets.calories)),
                 unit: "kcal",
-                color: .orange
+                color: LoadoutTheme.crimson
             )
             MacroRingCard(
-                title: "Protein",
+                title: "PROTEIN",
                 current: totalProtein,
                 target: max(1, targets.protein),
                 unit: "g",
-                color: .blue
+                color: LoadoutTheme.neonRose
             )
             MacroRingCard(
-                title: "Carbs",
+                title: "CARBS",
                 current: totalCarbs,
                 target: max(1, targets.carbs),
                 unit: "g",
-                color: .green
+                color: LoadoutTheme.cyberCyan
             )
             MacroRingCard(
-                title: "Fats",
+                title: "FATS",
                 current: totalFats,
                 target: max(1, targets.fats),
                 unit: "g",
-                color: .purple
+                color: LoadoutTheme.plasmaViolet
             )
         }
     }
@@ -251,20 +267,23 @@ private struct MacroRingCard: View {
                     .trim(from: 0, to: ratio)
                     .stroke(color, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .shadow(color: color.opacity(0.55), radius: 5)
                     .animation(.easeOut(duration: 0.4), value: ratio)
                 VStack(spacing: 1) {
                     Text("\(Int(current))")
-                        .font(.headline.weight(.bold).monospacedDigit())
+                        .font(.headline.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(.white)
                     Text("/ \(Int(target))")
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.5))
                 }
             }
             .frame(width: 82, height: 82)
 
             Text("\(title) (\(unit))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 10, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(.white.opacity(0.7))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
@@ -301,6 +320,7 @@ private struct QuickAddMacroSheet: View {
                     Toggle("Also save as Favorite Meal", isOn: $alsoSaveMeal)
                 }
             }
+            .tacticalListStyle()
             .navigationTitle("Quick Add")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -375,6 +395,7 @@ private struct NewSavedMealSheet: View {
                     Toggle("Favorite", isOn: $isFavorite)
                 }
             }
+            .tacticalListStyle()
             .navigationTitle("New Saved Meal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -421,6 +442,7 @@ private struct EditTargetsSheet: View {
                 Stepper("Carbs: \(carbs) g", value: $carbs, in: 20...800, step: 10)
                 Stepper("Fats: \(fats) g", value: $fats, in: 20...250, step: 5)
             }
+            .tacticalListStyle()
             .navigationTitle("Daily Targets")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -3,6 +3,13 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+private enum LiveTheme {
+    static let crimson = Color(red: 1.0, green: 0.118, blue: 0.235)
+    static let cyberCyan = Color(red: 0.17, green: 0.90, blue: 1.0)
+    static let restBg = Color(red: 0.08, green: 0.02, blue: 0.035)
+    static let focusBg = Color(red: 0.02, green: 0.055, blue: 0.08)
+}
+
 struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
@@ -63,11 +70,11 @@ struct RestTimerLiveActivity: Widget {
     }
 
     private func accentColor(for state: RestTimerAttributes.ContentState) -> Color {
-        state.isFocusMode ? .indigo : .orange
+        state.isFocusMode ? LiveTheme.cyberCyan : LiveTheme.crimson
     }
 
     private func backgroundTint(for state: RestTimerAttributes.ContentState) -> Color {
-        state.isFocusMode ? Color(red: 0.11, green: 0.11, blue: 0.22) : Color(red: 0.13, green: 0.11, blue: 0.09)
+        state.isFocusMode ? LiveTheme.focusBg : LiveTheme.restBg
     }
 
     private func iconName(for state: RestTimerAttributes.ContentState) -> String {
@@ -75,7 +82,7 @@ struct RestTimerLiveActivity: Widget {
     }
 
     private func subtitle(for state: RestTimerAttributes.ContentState) -> String {
-        state.isFocusMode ? "Round \(state.setNumber)" : "Next Set \(state.setNumber)"
+        state.isFocusMode ? "ROUND \(state.setNumber)" : "NEXT SET \(state.setNumber)"
     }
 
     private func deepLinkURL(for state: RestTimerAttributes.ContentState) -> URL {
@@ -137,7 +144,7 @@ private struct LockScreenTimerView: View {
     let state: RestTimerAttributes.ContentState
 
     private var accentColor: Color {
-        state.isFocusMode ? .indigo : .orange
+        state.isFocusMode ? LiveTheme.cyberCyan : LiveTheme.crimson
     }
 
     var body: some View {
@@ -152,9 +159,10 @@ private struct LockScreenTimerView: View {
                             .font(.headline)
                             .foregroundStyle(.white)
                             .lineLimit(1)
-                        Text(state.isFocusMode ? "Focus Round \(state.setNumber)" : "Up Next: Set \(state.setNumber)")
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.72))
+                        Text(state.isFocusMode ? "FOCUS ROUND \(state.setNumber)" : "UP NEXT · SET \(state.setNumber)")
+                            .font(.system(size: 10, weight: .bold))
+                            .tracking(1.0)
+                            .foregroundStyle(.white.opacity(0.70))
                     }
                 }
 
@@ -168,8 +176,8 @@ private struct LockScreenTimerView: View {
                         .contentTransition(.numericText(countsDown: true))
                         .multilineTextAlignment(.trailing)
                 } else {
-                    Text("Done")
-                        .font(.title2.weight(.bold))
+                    Text("DONE")
+                        .font(.title3.weight(.heavy))
                         .foregroundStyle(accentColor)
                 }
             }

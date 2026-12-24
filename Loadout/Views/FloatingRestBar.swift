@@ -9,7 +9,7 @@ struct FloatingRestBar: View {
                 let remaining = max(0, state.endTime.timeIntervalSince(context.date))
                 let total = max(1, state.endTime.timeIntervalSince(state.startTime))
                 let progress = min(1, max(0, remaining / total))
-                let accent: Color = state.isFocusMode ? .indigo : .orange
+                let accent: Color = state.isFocusMode ? LoadoutTheme.cyberCyan : LoadoutTheme.crimson
 
                 VStack(spacing: 8) {
                     SwiftUI.ProgressView(value: progress)
@@ -19,35 +19,40 @@ struct FloatingRestBar: View {
                         Image(systemName: state.isFocusMode ? "brain.head.profile" : "dumbbell.fill")
                             .font(.headline)
                             .foregroundStyle(accent)
+                            .shadow(color: accent.opacity(0.6), radius: 6)
 
                         VStack(alignment: .leading, spacing: 1) {
                             Text(state.exerciseName)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.white)
                                 .lineLimit(1)
-                            Text(state.isFocusMode ? "Focus Round \(state.setNumber)" : "Next Set \(state.setNumber)")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                            Text(state.isFocusMode ? "FOCUS ROUND \(state.setNumber)" : "NEXT SET · \(state.setNumber)")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(1.0)
+                                .foregroundStyle(.white.opacity(0.6))
                         }
 
                         Spacer()
 
                         Text(formatRemaining(remaining))
-                            .font(.title3.weight(.bold).monospacedDigit())
+                            .font(.title3.weight(.heavy).monospacedDigit())
                             .foregroundStyle(accent)
+                            .shadow(color: accent.opacity(0.5), radius: 6)
                     }
 
                     HStack(spacing: 8) {
                         Button("-15s") {
                             timerManager.adjustTimer(by: -15)
                         }
-                        .font(.caption.weight(.semibold))
+                        .font(.caption.weight(.bold))
                         .buttonStyle(.bordered)
+                        .tint(.white.opacity(0.85))
                         .frame(maxWidth: .infinity)
 
                         Button("+30s") {
                             timerManager.adjustTimer(by: 30)
                         }
-                        .font(.caption.weight(.semibold))
+                        .font(.caption.weight(.bold))
                         .buttonStyle(.bordered)
                         .tint(accent)
                         .frame(maxWidth: .infinity)
@@ -55,19 +60,22 @@ struct FloatingRestBar: View {
                         Button("Skip") {
                             timerManager.skipTimer()
                         }
-                        .font(.caption.weight(.semibold))
+                        .font(.caption.weight(.bold))
                         .buttonStyle(.borderedProminent)
                         .tint(accent)
                         .frame(maxWidth: .infinity)
                     }
                 }
                 .padding(12)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(
+                    LoadoutTheme.surface.opacity(0.92),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(accent.opacity(0.35), lineWidth: 1)
+                        .stroke(accent.opacity(0.6), lineWidth: 1.2)
                 )
-                .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+                .shadow(color: accent.opacity(0.28), radius: 14, y: 4)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 58)
                 .onChange(of: remaining <= 0) { _, expired in

@@ -17,10 +17,11 @@ struct TodayView: View {
     @State private var showAddHabit = false
     @State private var newHabitTitle = ""
     @State private var newHabitIcon = "checkmark.circle.fill"
-    @State private var newHabitColor = "orange"
+    @State private var newHabitColor = "red"
+    @State private var sessionToDelete: WorkoutSession?
 
     private let iconOptions = ["checkmark.circle.fill", "bolt.fill", "drop.fill", "moon.stars.fill", "figure.walk", "figure.cooldown", "book.fill", "heart.fill"]
-    private let colorOptions = ["orange", "blue", "indigo", "green", "teal", "pink"]
+    private let colorOptions = ["red", "cyan", "violet", "green", "rose", "white"]
 
     private var todayEntries: [MacroLogEntry] {
         macroEntries.filter { Calendar.current.isDateInToday($0.loggedAt) }
@@ -46,7 +47,7 @@ struct TodayView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 20) {
                         headerSection
                         quickActionsRow
                         macroSnapshotCard
@@ -58,53 +59,80 @@ struct TodayView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 120)
                 }
+                .background(TacticalBackground())
                 .onChange(of: highlightHabitsToken) { _, _ in
                     withAnimation {
                         proxy.scrollTo("habits-section", anchor: .top)
                     }
                 }
             }
-            .navigationTitle("Loadout")
+            .navigationTitle("LOADOUT")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showAddHabit = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
+                            .foregroundStyle(LoadoutTheme.crimson)
                     }
                     .accessibilityLabel("Add Habit")
                 }
             }
             .sheet(isPresented: $showAddHabit) {
                 addHabitSheet
+                    .preferredColorScheme(.dark)
+            }
+            .alert("Delete Workout?", isPresented: Binding(
+                get: { sessionToDelete != nil },
+                set: { if !$0 { sessionToDelete = nil } }
+            )) {
+                Button("Cancel", role: .cancel) { sessionToDelete = nil }
+                Button("Delete", role: .destructive) {
+                    if let target = sessionToDelete {
+                        modelContext.delete(target)
+                        try? modelContext.save()
+                    }
+                    sessionToDelete = nil
+                }
+            } message: {
+                Text("This permanently deletes \"\(sessionToDelete?.name ?? "this workout")\" and all logged sets.")
             }
         }
     }
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(LoadoutTheme.crimson)
+                    .frame(width: 7, height: 7)
+                    .shadow(color: LoadoutTheme.crimson, radius: 5)
+                Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+                    .font(.caption.weight(.bold))
+                    .tracking(1.3)
+                    .textCase(.uppercase)
+                    .foregroundStyle(LoadoutTheme.pulseRed)
+            }
             Text(greeting)
-                .font(.title2.weight(.bold))
+                .font(.title2.weight(.heavy))
+                .foregroundStyle(.white)
         }
     }
 
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: .now)
         switch hour {
-        case 0..<12: return "Ready to train this morning."
-        case 12..<17: return "Keep the momentum rolling."
-        default: return "Finish today strong."
+        case 0..<12: return "Systems online. Train hard."
+        case 12..<17: return "Momentum locked in."
+        default: return "Execute the finish."
         }
     }
 
     private var quickActionsRow: some View {
         HStack(spacing: 10) {
-            quickActionButton(title: "Workout", icon: "dumbbell.fill", color: .orange, action: onStartWorkout)
-            quickActionButton(title: "Log Meal", icon: "fork.knife", color: .green, action: onLogMeal)
-            quickActionButton(title: "Focus", icon: "timer", color: .indigo, action: onOpenFocus)
+            quickActionButton(title: "WORKOUT", icon: "dumbbell.fill", color: LoadoutTheme.crimson, action: onStartWorkout)
+            quickActionButton(title: "FUEL", icon: "flame.fill", color: LoadoutTheme.neonRose, action: onLogMeal)
+            quickActionButton(title: "FOCUS", icon: "timer", color: LoadoutTheme.cyberCyan, action: onOpenFocus)
         }
     }
 
@@ -112,15 +140,17 @@ struct TodayView: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.bold))
                     .foregroundStyle(color)
+                    .shadow(color: color.opacity(0.6), radius: 6)
                 Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .font(.system(size: 11, weight: .heavy))
+                    .tracking(1.1)
+                    .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.vertical, 16)
+            .hudCard(cornerRadius: 16, accent: color, glowing: color == LoadoutTheme.crimson)
         }
         .buttonStyle(.plain)
     }
@@ -128,50 +158,46 @@ struct TodayView: View {
     private var macroSnapshotCard: some View {
         Button(action: onLogMeal) {
             HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Today's Fuel")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HUDSectionHeader(title: "Fuel Telemetry")
+                    HStack(spacing: 22) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(todayCalories)")
-                                .font(.title3.weight(.bold).monospacedDigit())
-                                .foregroundStyle(.orange)
-                            Text("of \(targets.calories) kcal")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.title2.weight(.heavy).monospacedDigit())
+                                .foregroundStyle(LoadoutTheme.crimson)
+                            Text("OF \(targets.calories) KCAL")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(0.8)
+                                .foregroundStyle(.white.opacity(0.5))
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(Int(todayProtein))g")
-                                .font(.title3.weight(.bold).monospacedDigit())
-                                .foregroundStyle(.blue)
-                            Text("of \(Int(targets.protein))g protein")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.title2.weight(.heavy).monospacedDigit())
+                                .foregroundStyle(LoadoutTheme.neonRose)
+                            Text("OF \(Int(targets.protein))G PRO")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(0.8)
+                                .foregroundStyle(.white.opacity(0.5))
                         }
                     }
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(LoadoutTheme.pulseRed.opacity(0.8))
             }
             .padding(16)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .hudCard(cornerRadius: 18)
         }
         .buttonStyle(.plain)
     }
 
     private var habitsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Daily Habits")
-                    .font(.headline)
-                Spacer()
-                Text("\(completedHabitsCount)/\(habits.count)")
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(completedHabitsCount == habits.count && !habits.isEmpty ? .green : .secondary)
-            }
+            HUDSectionHeader(
+                title: "Daily Protocol",
+                trailing: "\(completedHabitsCount)/\(habits.count)"
+            )
 
             if habits.isEmpty {
                 ContentUnavailableView(
@@ -180,7 +206,7 @@ struct TodayView: View {
                     description: Text("Tap + to add daily habits like creatine, water, or sleep.")
                 )
                 .padding(.vertical, 12)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .hudCard(cornerRadius: 18)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(habits.enumerated()), id: \.element.id) { index, habit in
@@ -196,7 +222,8 @@ struct TodayView: View {
                                 HStack(spacing: 12) {
                                     Image(systemName: done ? "checkmark.circle.fill" : "circle")
                                         .font(.title2)
-                                        .foregroundStyle(done ? color : .secondary)
+                                        .foregroundStyle(done ? color : .white.opacity(0.32))
+                                        .shadow(color: done ? color.opacity(0.55) : .clear, radius: 5)
 
                                     Image(systemName: habit.iconName)
                                         .font(.subheadline.weight(.semibold))
@@ -204,19 +231,20 @@ struct TodayView: View {
                                         .frame(width: 24)
 
                                     Text(habit.title)
-                                        .font(.body.weight(.medium))
-                                        .foregroundStyle(done ? .secondary : .primary)
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(done ? .white.opacity(0.45) : .white)
                                         .strikethrough(done)
 
                                     Spacer()
 
                                     if habit.currentStreak > 0 {
                                         Label("\(habit.currentStreak)", systemImage: "flame.fill")
-                                            .font(.caption.weight(.bold).monospacedDigit())
-                                            .foregroundStyle(.orange)
+                                            .font(.caption.weight(.heavy).monospacedDigit())
+                                            .foregroundStyle(LoadoutTheme.pulseRed)
                                             .padding(.horizontal, 8)
                                             .padding(.vertical, 4)
-                                            .background(Color.orange.opacity(0.14), in: Capsule())
+                                            .background(LoadoutTheme.crimson.opacity(0.18), in: Capsule())
+                                            .overlay(Capsule().stroke(LoadoutTheme.crimson.opacity(0.4), lineWidth: 0.75))
                                     }
                                 }
                                 .contentShape(Rectangle())
@@ -236,55 +264,74 @@ struct TodayView: View {
 
                         if index < habits.count - 1 {
                             Divider()
+                                .overlay(Color.white.opacity(0.07))
                                 .padding(.leading, 52)
                         }
                     }
                 }
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .hudCard(cornerRadius: 18)
             }
         }
     }
 
     private var recentWorkoutCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Latest Session")
-                .font(.headline)
+            HUDSectionHeader(title: "Latest Session")
 
             if let latest = completedSessions.first {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(latest.name)
-                            .font(.body.weight(.semibold))
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.white)
                         Spacer()
                         if let completed = latest.completedAt {
                             Text(completed, format: .dateTime.month(.abbreviated).day())
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(LoadoutTheme.pulseRed)
                         }
+                        Button {
+                            sessionToDelete = latest
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.55))
+                                .padding(6)
+                                .background(Color.white.opacity(0.06), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Delete Latest Workout")
                     }
                     HStack(spacing: 16) {
                         Label("\(Int(latest.totalWorkingVolume)) lb", systemImage: "scalemass.fill")
                         Label("\(latest.completedWorkingSetsCount) sets", systemImage: "checkmark.square")
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.65))
                     if !latest.notes.isEmpty {
                         Text(latest.notes)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.55))
                             .lineLimit(2)
                     }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .hudCard(cornerRadius: 18)
+                .contextMenu {
+                    Button(role: .destructive) {
+                        sessionToDelete = latest
+                    } label: {
+                        Label("Delete Workout", systemImage: "trash")
+                    }
+                }
             } else {
-                Text("Complete your first workout to see your latest summary here.")
+                Text("Complete your first workout to populate telemetry here.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.55))
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .hudCard(cornerRadius: 18)
             }
         }
     }
@@ -306,10 +353,10 @@ struct TodayView: View {
                                     .font(.title3)
                                     .frame(maxWidth: .infinity, minHeight: 44)
                                     .background(
-                                        newHabitIcon == icon ? habitColor(named: newHabitColor).opacity(0.22) : Color(.secondarySystemFill),
+                                        newHabitIcon == icon ? habitColor(named: newHabitColor).opacity(0.24) : LoadoutTheme.elevated,
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     )
-                                    .foregroundStyle(newHabitIcon == icon ? habitColor(named: newHabitColor) : .primary)
+                                    .foregroundStyle(newHabitIcon == icon ? habitColor(named: newHabitColor) : .white)
                             }
                             .buttonStyle(.plain)
                         }
@@ -336,13 +383,12 @@ struct TodayView: View {
                     }
                 }
             }
+            .tacticalListStyle()
             .navigationTitle("New Habit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        showAddHabit = false
-                    }
+                    Button("Cancel") { showAddHabit = false }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
@@ -367,12 +413,12 @@ struct TodayView: View {
 
     private func habitColor(named name: String) -> Color {
         switch name {
-        case "blue": return .blue
-        case "indigo": return .indigo
-        case "green": return .green
-        case "teal": return .teal
-        case "pink": return .pink
-        default: return .orange
+        case "cyan", "blue": return LoadoutTheme.cyberCyan
+        case "violet", "indigo": return LoadoutTheme.plasmaViolet
+        case "green", "teal": return LoadoutTheme.signalGreen
+        case "rose", "pink": return LoadoutTheme.neonRose
+        case "white": return .white
+        default: return LoadoutTheme.crimson
         }
     }
 }

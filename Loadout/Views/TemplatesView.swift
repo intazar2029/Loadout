@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TemplatesView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(LiveActivityManager.self) private var timerManager
     @Query(sort: \WorkoutTemplate.createdAt) private var templates: [WorkoutTemplate]
     @Query(filter: #Predicate<WorkoutSession> { $0.isCompleted }, sort: \WorkoutSession.completedAt, order: .reverse)
     private var completedSessions: [WorkoutSession]
@@ -13,33 +14,58 @@ struct TemplatesView: View {
 
     @State private var showNewTemplateSheet = false
     @State private var templateToEdit: WorkoutTemplate?
+    @State private var sessionToDiscard: WorkoutSession?
+    @State private var templateToDelete: WorkoutTemplate?
 
     var body: some View {
         NavigationStack {
             List {
                 if let active = activeSessions.first {
                     Section {
-                        Button {
-                            activeSessionToShow = active
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "play.circle.fill")
-                                    .font(.title)
-                                    .foregroundStyle(.orange)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Resume Active Workout")
-                                        .font(.headline)
-                                        .foregroundStyle(.primary)
-                                    Text("\(active.name) · \(active.exercises.count) exercises")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            Button {
+                                activeSessionToShow = active
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "play.circle.fill")
+                                        .font(.title)
+                                        .foregroundStyle(LoadoutTheme.crimson)
+                                        .shadow(color: LoadoutTheme.crimson.opacity(0.6), radius: 6)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("RESUME ACTIVE WORKOUT")
+                                            .font(.caption.weight(.heavy))
+                                            .tracking(1.0)
+                                            .foregroundStyle(LoadoutTheme.pulseRed)
+                                        Text("\(active.name) · \(active.exercises.count) exercises")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(.white)
+                                    }
+                                    Spacer()
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundStyle(.tertiary)
                             }
-                            .padding(.vertical, 4)
+                            .buttonStyle(.plain)
+
+                            Button {
+                                sessionToDiscard = active
+                            } label: {
+                                Image(systemName: "trash.fill")
+                                    .font(.subheadline)
+                                    .foregroundStyle(LoadoutTheme.pulseRed)
+                                    .padding(9)
+                                    .background(LoadoutTheme.crimson.opacity(0.18), in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Discard Active Workout")
                         }
+                        .padding(.vertical, 4)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                sessionToDiscard = active
+                            } label: {
+                                Label("Discard", systemImage: "trash")
+                            }
+                        }
+                        .listRowBackground(LoadoutTheme.elevated)
                     }
                 }
 
@@ -47,10 +73,12 @@ struct TemplatesView: View {
                     Button {
                         startEmptyWorkout()
                     } label: {
-                        Label("Start Empty Workout", systemImage: "plus.circle.fill")
-                            .font(.headline)
-                            .foregroundStyle(.orange)
+                        Label("START EMPTY WORKOUT", systemImage: "plus.circle.fill")
+                            .font(.subheadline.weight(.heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(LoadoutTheme.crimson)
                     }
+                    .listRowBackground(LoadoutTheme.surface)
                 }
 
                 Section("Workout Templates") {
@@ -60,25 +88,28 @@ struct TemplatesView: View {
                             systemImage: "list.bullet.clipboard",
                             description: Text("Create a reusable template for Push, Pull, Legs, or Upper/Lower.")
                         )
+                        .listRowBackground(LoadoutTheme.surface)
                     } else {
                         ForEach(templates) { template in
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack(alignment: .top) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(template.name)
-                                            .font(.headline)
+                                            .font(.headline.weight(.bold))
+                                            .foregroundStyle(.white)
                                         if !template.notes.isEmpty {
                                             Text(template.notes)
                                                 .font(.caption)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(.white.opacity(0.55))
                                         }
                                     }
                                     Spacer()
-                                    Button("Start") {
+                                    Button("START") {
                                         startWorkout(from: template)
                                     }
+                                    .font(.caption.weight(.heavy))
                                     .buttonStyle(.borderedProminent)
-                                    .tint(.orange)
+                                    .tint(LoadoutTheme.crimson)
                                     .controlSize(.small)
                                 }
 
@@ -86,7 +117,7 @@ struct TemplatesView: View {
                                 if !names.isEmpty {
                                     Text(names.joined(separator: " · "))
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.white.opacity(0.6))
                                         .lineLimit(2)
                                 }
                             }
@@ -95,7 +126,24 @@ struct TemplatesView: View {
                             .onTapGesture {
                                 templateToEdit = template
                             }
-                            .swipeActions(edge: .trailing) {
+                            .contextMenu {
+                                Button {
+                                    startWorkout(from: template)
+                                } label: {
+                                    Label("Start Workout", systemImage: "play.fill")
+                                }
+                                Button {
+                                    templateToEdit = template
+                                } label: {
+                                    Label("Edit Template", systemImage: "pencil")
+                                }
+                                Button(role: .destructive) {
+                                    templateToDelete = template
+                                } label: {
+                                    Label("Delete Template", systemImage: "trash")
+                                }
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     modelContext.delete(template)
                                     try? modelContext.save()
@@ -103,27 +151,66 @@ struct TemplatesView: View {
                                     Label("Delete", systemImage: "trash")
                                 }
                             }
+                            .listRowBackground(LoadoutTheme.surface)
                         }
                     }
                 }
             }
+            .tacticalListStyle()
             .contentMargins(.bottom, 90, for: .scrollContent)
-            .navigationTitle("Workout")
+            .navigationTitle("WORKOUT")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showNewTemplateSheet = true
                     } label: {
                         Image(systemName: "plus")
+                            .foregroundStyle(LoadoutTheme.crimson)
                     }
                     .accessibilityLabel("New Template")
                 }
             }
             .sheet(isPresented: $showNewTemplateSheet) {
                 TemplateEditorSheet(template: nil)
+                    .preferredColorScheme(.dark)
             }
             .sheet(item: $templateToEdit) { template in
                 TemplateEditorSheet(template: template)
+                    .preferredColorScheme(.dark)
+            }
+            .alert("Discard Active Workout?", isPresented: Binding(
+                get: { sessionToDiscard != nil },
+                set: { if !$0 { sessionToDiscard = nil } }
+            )) {
+                Button("Cancel", role: .cancel) { sessionToDiscard = nil }
+                Button("Discard", role: .destructive) {
+                    if let target = sessionToDiscard {
+                        if activeSessionToShow?.id == target.id {
+                            activeSessionToShow = nil
+                        }
+                        timerManager.skipTimer()
+                        modelContext.delete(target)
+                        try? modelContext.save()
+                    }
+                    sessionToDiscard = nil
+                }
+            } message: {
+                Text("This removes \"\(sessionToDiscard?.name ?? "this workout")\" and any sets logged in it.")
+            }
+            .alert("Delete Template?", isPresented: Binding(
+                get: { templateToDelete != nil },
+                set: { if !$0 { templateToDelete = nil } }
+            )) {
+                Button("Cancel", role: .cancel) { templateToDelete = nil }
+                Button("Delete", role: .destructive) {
+                    if let target = templateToDelete {
+                        modelContext.delete(target)
+                        try? modelContext.save()
+                    }
+                    templateToDelete = nil
+                }
+            } message: {
+                Text("Delete \"\(templateToDelete?.name ?? "this template")\"? Past logged workouts will be kept.")
             }
         }
     }
@@ -200,6 +287,7 @@ private struct TemplateEditorSheet: View {
     @State private var newExerciseSets: Int = 3
     @State private var newExerciseReps: Int = 10
     @State private var newExerciseRest: Int = 90
+    @State private var showDeleteConfirm = false
 
     struct DraftExercise: Identifiable {
         let id = UUID()
@@ -261,7 +349,19 @@ private struct TemplateEditorSheet: View {
                     }
                     .disabled(newExerciseName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+
+                if template != nil {
+                    Section {
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            Label("Delete Template", systemImage: "trash")
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                }
             }
+            .tacticalListStyle()
             .navigationTitle(template == nil ? "New Template" : "Edit Template")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -275,6 +375,18 @@ private struct TemplateEditorSheet: View {
                     }
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+            }
+            .alert("Delete Template?", isPresented: $showDeleteConfirm) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete", role: .destructive) {
+                    if let template {
+                        modelContext.delete(template)
+                        try? modelContext.save()
+                    }
+                    dismiss()
+                }
+            } message: {
+                Text("Past logged workouts will remain in your history.")
             }
             .onAppear {
                 guard let template else { return }

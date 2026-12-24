@@ -11,6 +11,8 @@ struct LoadoutApp: App {
         WindowGroup {
             RootTabView(pendingDeepLink: $pendingDeepLink)
                 .environment(timerManager)
+                .preferredColorScheme(.dark)
+                .tint(LoadoutTheme.crimson)
                 .onOpenURL { url in
                     if let link = DeepLink(url: url) {
                         pendingDeepLink = link

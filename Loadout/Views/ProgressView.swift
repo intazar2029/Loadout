@@ -16,6 +16,8 @@ struct AnalyticsProgressView: View {
 
     @State private var selectedExercise: String = ""
     @State private var sessionToInspect: WorkoutSession?
+    @State private var sessionToDelete: WorkoutSession?
+    @State private var showClearAllConfirm = false
 
     private struct WeeklyVolumePoint: Identifiable {
         let weekStart: Date
@@ -43,6 +45,13 @@ struct AnalyticsProgressView: View {
         return result.sorted()
     }
 
+    private var activeExercise: String {
+        if availableExercises.contains(selectedExercise) {
+            return selectedExercise
+        }
+        return availableExercises.first ?? ""
+    }
+
     private var weeklyVolumeData: [WeeklyVolumePoint] {
         let calendar = Calendar.current
         guard let currentWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start else {
@@ -68,7 +77,7 @@ struct AnalyticsProgressView: View {
     }
 
     private var oneRMSeries: [OneRMPoint] {
-        let target = selectedExercise.isEmpty ? (availableExercises.first ?? "") : selectedExercise
+        let target = activeExercise
         guard !target.isEmpty else { return [] }
 
         return completedSessions.reversed().compactMap { session in
@@ -100,16 +109,18 @@ struct AnalyticsProgressView: View {
                         VStack(spacing: 12) {
                             ContentUnavailableView(
                                 "No Workouts Yet",
-                                systemImage: "chart.bar.xaxis",
+                                systemImage: "waveform.path.ecg",
                                 description: Text("Complete a workout to unlock weekly volume and estimated 1RM charts.")
                             )
-                            Button("Load Demo History") {
+                            Button("LOAD DEMO HISTORY") {
                                 SeedData.seedDemoWorkoutHistory(context: modelContext)
                             }
+                            .font(.caption.weight(.heavy))
                             .buttonStyle(.bordered)
-                            .tint(.orange)
+                            .tint(LoadoutTheme.crimson)
                         }
                         .padding(.vertical, 8)
+                        .listRowBackground(LoadoutTheme.surface)
                     }
                 } else {
                     Section("Weekly Working Volume (Excl. Warmups)") {
@@ -118,7 +129,7 @@ struct AnalyticsProgressView: View {
                                 x: .value("Week", point.weekStart, unit: .weekOfYear),
                                 y: .value("Volume", point.volume)
                             )
-                            .foregroundStyle(Color.orange.gradient)
+                            .foregroundStyle(LoadoutTheme.crimsonGradient)
                             .cornerRadius(6)
                         }
                         .chartYAxis {
@@ -131,12 +142,13 @@ struct AnalyticsProgressView: View {
                         }
                         .frame(height: 200)
                         .padding(.vertical, 8)
+                        .listRowBackground(LoadoutTheme.surface)
                     }
 
                     Section("Estimated 1RM (Epley)") {
                         if !availableExercises.isEmpty {
                             Picker("Exercise", selection: Binding(
-                                get: { selectedExercise.isEmpty ? (availableExercises.first ?? "") : selectedExercise },
+                                get: { activeExercise },
                                 set: { selectedExercise = $0 }
                             )) {
                                 ForEach(availableExercises, id: \.self) { name in
@@ -145,18 +157,33 @@ struct AnalyticsProgressView: View {
                             }
 
                             Chart(oneRMSeries) { point in
+                                AreaMark(
+                                    x: .value("Date", point.date),
+                                    y: .value("Est. 1RM", point.estimated1RM)
+                                )
+                                .foregroundStyle(
+                                    LinearGradient(
+                                        colors: [LoadoutTheme.crimson.opacity(0.32), LoadoutTheme.crimson.opacity(0.0)],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .interpolationMethod(.catmullRom)
+
                                 LineMark(
                                     x: .value("Date", point.date),
                                     y: .value("Est. 1RM", point.estimated1RM)
                                 )
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(LoadoutTheme.pulseRed)
+                                .lineStyle(StrokeStyle(lineWidth: 2.5))
                                 .interpolationMethod(.catmullRom)
 
                                 PointMark(
                                     x: .value("Date", point.date),
                                     y: .value("Est. 1RM", point.estimated1RM)
                                 )
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(.white)
+                                .symbolSize(45)
                             }
                             .chartYAxis {
                                 AxisMarks(position: .leading)
@@ -169,47 +196,69 @@ struct AnalyticsProgressView: View {
                                     "Current Est. 1RM",
                                     value: "\(PlateCalculator.formatWeight(latest.estimated1RM)) lb"
                                 )
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(LoadoutTheme.pulseRed)
                             }
                         }
                     }
+                    .listRowBackground(LoadoutTheme.surface)
 
-                    Section("Session History") {
+                    Section {
                         ForEach(completedSessions) { session in
                             Button {
                                 sessionToInspect = session
                             } label: {
-                                VStack(alignment: .leading, spacing: 4) {
+                                VStack(alignment: .leading, spacing: 5) {
                                     HStack {
                                         Text(session.name)
-                                            .font(.headline)
-                                            .foregroundStyle(.primary)
+                                            .font(.headline.weight(.bold))
+                                            .foregroundStyle(.white)
                                         Spacer()
                                         Text(session.completedAt ?? session.startedAt, format: .dateTime.month(.abbreviated).day().year())
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(LoadoutTheme.pulseRed)
                                     }
                                     HStack(spacing: 14) {
                                         Label("\(Int(session.totalWorkingVolume)) lb", systemImage: "scalemass.fill")
                                         Label("\(session.completedWorkingSetsCount) sets", systemImage: "checkmark.square")
                                     }
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.6))
                                     if !session.notes.isEmpty {
                                         Text(session.notes)
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(.white.opacity(0.5))
                                             .lineLimit(2)
                                     }
                                 }
                                 .padding(.vertical, 2)
                             }
-                        }
-                        .onDelete { offsets in
-                            for index in offsets {
-                                modelContext.delete(completedSessions[index])
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    sessionToDelete = session
+                                } label: {
+                                    Label("Delete Workout", systemImage: "trash")
+                                }
                             }
-                            try? modelContext.save()
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    modelContext.delete(session)
+                                    try? modelContext.save()
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                            .listRowBackground(LoadoutTheme.surface)
+                        }
+                    } header: {
+                        HStack {
+                            Text("Session History")
+                            Spacer()
+                            Button("Clear All", role: .destructive) {
+                                showClearAllConfirm = true
+                            }
+                            .font(.caption.weight(.bold))
+                            .textCase(nil)
                         }
                     }
                 }
@@ -222,26 +271,59 @@ struct AnalyticsProgressView: View {
                         ) {
                             Label("Export All Data as JSON", systemImage: "square.and.arrow.up")
                                 .font(.headline)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(LoadoutTheme.crimson)
                         }
                     }
                     Text("All data is stored locally on your iPhone with zero cloud dependencies. Export JSON backups to Files before refreshing or reinstalling.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.55))
                 }
+                .listRowBackground(LoadoutTheme.surface)
             }
+            .tacticalListStyle()
             .contentMargins(.bottom, 90, for: .scrollContent)
-            .navigationTitle("Progress")
+            .navigationTitle("PROGRESS")
             .sheet(item: $sessionToInspect) { session in
                 SessionDetailSheet(session: session)
+                    .preferredColorScheme(.dark)
+            }
+            .alert("Delete Workout?", isPresented: Binding(
+                get: { sessionToDelete != nil },
+                set: { if !$0 { sessionToDelete = nil } }
+            )) {
+                Button("Cancel", role: .cancel) { sessionToDelete = nil }
+                Button("Delete", role: .destructive) {
+                    if let target = sessionToDelete {
+                        modelContext.delete(target)
+                        try? modelContext.save()
+                    }
+                    sessionToDelete = nil
+                }
+            } message: {
+                Text("This permanently deletes \"\(sessionToDelete?.name ?? "this workout")\" and all logged sets.")
+            }
+            .alert("Clear All Workout History?", isPresented: $showClearAllConfirm) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete All", role: .destructive) {
+                    for session in completedSessions {
+                        modelContext.delete(session)
+                    }
+                    try? modelContext.save()
+                    selectedExercise = ""
+                }
+            } message: {
+                Text("This permanently deletes all \(completedSessions.count) completed workouts. Templates, macros, and habits will be kept.")
             }
         }
     }
 }
 
 private struct SessionDetailSheet: View {
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     let session: WorkoutSession
+
+    @State private var showDeleteConfirm = false
 
     var body: some View {
         NavigationStack {
@@ -253,9 +335,10 @@ private struct SessionDetailSheet: View {
                     if !session.notes.isEmpty {
                         Text(session.notes)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.65))
                     }
                 }
+                .listRowBackground(LoadoutTheme.surface)
 
                 ForEach(session.sortedExercises) { exercise in
                     Section(exercise.name) {
@@ -267,23 +350,56 @@ private struct SessionDetailSheet: View {
                                     .font(.caption2.weight(.bold))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.secondary.opacity(0.16), in: Capsule())
+                                    .background(LoadoutTheme.crimson.opacity(0.18), in: Capsule())
+                                    .foregroundStyle(LoadoutTheme.pulseRed)
                                 Spacer()
                                 Text("\(PlateCalculator.formatWeight(set.weight)) lb × \(set.reps)")
                                     .font(.subheadline.monospacedDigit())
                                 Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(set.isCompleted ? .green : .secondary)
+                                    .foregroundStyle(set.isCompleted ? LoadoutTheme.signalGreen : .secondary)
                             }
                         }
                     }
+                    .listRowBackground(LoadoutTheme.surface)
                 }
+
+                Section {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Label("Delete Workout", systemImage: "trash.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .listRowBackground(LoadoutTheme.surface)
             }
+            .tacticalListStyle()
             .navigationTitle(session.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Image(systemName: "trash")
+                            .foregroundStyle(LoadoutTheme.pulseRed)
+                    }
+                    .accessibilityLabel("Delete Workout")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .alert("Delete Workout?", isPresented: $showDeleteConfirm) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete", role: .destructive) {
+                    modelContext.delete(session)
+                    try? modelContext.save()
+                    dismiss()
+                }
+            } message: {
+                Text("This permanently deletes \"\(session.name)\" and all logged sets.")
             }
         }
     }

@@ -33,17 +33,20 @@ struct PlateCalculatorSheet: View {
                                 Image(systemName: "minus")
                                     .font(.title2.weight(.bold))
                                     .frame(width: 52, height: 52)
-                                    .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .foregroundStyle(.white)
                             }
                             .buttonStyle(.plain)
 
                             VStack(spacing: 2) {
-                                Text("\(PlateCalculator.formatWeight(targetWeight)) lb")
-                                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                                Text("\(PlateCalculator.formatWeight(targetWeight)) LB")
+                                    .font(.system(size: 34, weight: .heavy, design: .rounded))
                                     .monospacedDigit()
-                                Text("Total Weight")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(LoadoutTheme.pulseRed)
+                                Text("TOTAL WEIGHT")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .tracking(1.1)
+                                    .foregroundStyle(.white.opacity(0.5))
                             }
                             .frame(maxWidth: .infinity)
 
@@ -53,8 +56,8 @@ struct PlateCalculatorSheet: View {
                                 Image(systemName: "plus")
                                     .font(.title2.weight(.bold))
                                     .frame(width: 52, height: 52)
-                                    .background(Color.orange.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .foregroundStyle(.orange)
+                                    .background(LoadoutTheme.crimson.opacity(0.22), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .foregroundStyle(LoadoutTheme.pulseRed)
                             }
                             .buttonStyle(.plain)
                         }
@@ -75,10 +78,11 @@ struct PlateCalculatorSheet: View {
                                 systemImage: "exclamationmark.triangle.fill"
                             )
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(LoadoutTheme.pulseRed)
                         }
                     }
                     .padding(.vertical, 6)
+                    .listRowBackground(LoadoutTheme.surface)
                 } header: {
                     Text(exerciseName)
                 }
@@ -86,7 +90,8 @@ struct PlateCalculatorSheet: View {
                 Section("Plates Per Side") {
                     if breakdown.platesPerSide.isEmpty {
                         Label("Empty bar — no plates needed", systemImage: "checkmark.circle")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.6))
+                            .listRowBackground(LoadoutTheme.surface)
                     } else {
                         ForEach(breakdown.platesPerSide) { plate in
                             HStack {
@@ -95,20 +100,24 @@ struct PlateCalculatorSheet: View {
                                     .frame(width: 14, height: 14)
                                 Text("\(plate.displayWeight) lb")
                                     .font(.body.weight(.semibold))
+                                    .foregroundStyle(.white)
                                 Spacer()
                                 Text("× \(plate.countPerSide) per side")
                                     .font(.subheadline.monospacedDigit())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.65))
                             }
+                            .listRowBackground(LoadoutTheme.surface)
                         }
                         HStack {
                             Text("Per side total")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.white.opacity(0.55))
                             Spacer()
                             Text("\(PlateCalculator.formatWeight(max(0, (breakdown.achievedWeight - barWeight) / 2.0))) lb")
-                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .foregroundStyle(LoadoutTheme.pulseRed)
                         }
+                        .listRowBackground(LoadoutTheme.surface)
                     }
                 }
 
@@ -119,29 +128,33 @@ struct PlateCalculatorSheet: View {
                                 HStack(spacing: 6) {
                                     Text(plan.label)
                                         .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
                                     Text(plan.percentageLabel)
                                         .font(.caption2.weight(.bold))
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(Color.orange.opacity(0.16), in: Capsule())
-                                        .foregroundStyle(.orange)
+                                        .background(LoadoutTheme.crimson.opacity(0.18), in: Capsule())
+                                        .foregroundStyle(LoadoutTheme.pulseRed)
                                 }
                                 Text(plateSummary(plan.breakdown))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.55))
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("\(PlateCalculator.formatWeight(plan.weight)) lb")
                                     .font(.subheadline.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(.white)
                                 Text("\(plan.reps) reps")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.55))
                             }
                         }
+                        .listRowBackground(LoadoutTheme.surface)
                     }
                 }
             }
+            .tacticalListStyle()
             .navigationTitle("Plate Calculator")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -161,12 +174,12 @@ struct PlateCalculatorSheet: View {
 
     private func plateColor(for weight: Double) -> Color {
         switch weight {
-        case 45: return .blue
-        case 35: return .yellow
-        case 25: return .green
+        case 45: return LoadoutTheme.crimson
+        case 35: return LoadoutTheme.neonRose
+        case 25: return LoadoutTheme.cyberCyan
         case 10: return .gray
-        case 5: return .red
-        default: return .purple
+        case 5: return LoadoutTheme.plasmaViolet
+        default: return .white
         }
     }
 }
@@ -178,14 +191,12 @@ private struct BarbellGraphicView: View {
         GeometryReader { geo in
             let midY = geo.size.height / 2
             ZStack {
-                // Bar shaft
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(LinearGradient(colors: [.gray.opacity(0.6), .white.opacity(0.9), .gray.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [.gray.opacity(0.5), .white.opacity(0.9), .gray.opacity(0.5)], startPoint: .top, endPoint: .bottom))
                     .frame(height: 12)
                     .padding(.horizontal, 12)
 
                 HStack(spacing: 0) {
-                    // Left sleeve plates (mirrored)
                     HStack(spacing: 3) {
                         ForEach(Array(platesPerSide.reversed().enumerated()), id: \.offset) { _, weight in
                             plateRect(weight: weight)
@@ -193,19 +204,17 @@ private struct BarbellGraphicView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
 
-                    // Center collar gap
                     HStack {
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(Color.secondary)
+                            .fill(Color.white.opacity(0.7))
                             .frame(width: 8, height: 26)
                         Spacer()
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(Color.secondary)
+                            .fill(Color.white.opacity(0.7))
                             .frame(width: 8, height: 26)
                     }
                     .frame(width: min(110, geo.size.width * 0.28))
 
-                    // Right sleeve plates
                     HStack(spacing: 3) {
                         ForEach(Array(platesPerSide.enumerated()), id: \.offset) { _, weight in
                             plateRect(weight: weight)
@@ -225,17 +234,17 @@ private struct BarbellGraphicView: View {
 
         switch weight {
         case 45:
-            height = 92; width = 16; color = .blue
+            height = 92; width = 16; color = LoadoutTheme.crimson
         case 35:
-            height = 78; width = 14; color = .yellow
+            height = 78; width = 14; color = LoadoutTheme.neonRose
         case 25:
-            height = 66; width = 13; color = .green
+            height = 66; width = 13; color = LoadoutTheme.cyberCyan
         case 10:
             height = 50; width = 10; color = .gray
         case 5:
-            height = 40; width = 9; color = .red
+            height = 40; width = 9; color = LoadoutTheme.plasmaViolet
         default:
-            height = 32; width = 8; color = .purple
+            height = 32; width = 8; color = .white
         }
 
         return RoundedRectangle(cornerRadius: 3, style: .continuous)
@@ -243,7 +252,8 @@ private struct BarbellGraphicView: View {
             .frame(width: width, height: height)
             .overlay(
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .stroke(.white.opacity(0.28), lineWidth: 0.75)
+                    .stroke(.white.opacity(0.32), lineWidth: 0.75)
             )
+            .shadow(color: color.opacity(0.45), radius: 3)
     }
 }

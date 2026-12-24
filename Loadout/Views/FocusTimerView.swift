@@ -24,7 +24,7 @@ struct FocusTimerView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 22) {
                     Picker("Phase", selection: $isBreakPhase) {
                         Text("Focus").tag(false)
                         Text("Break").tag(true)
@@ -39,41 +39,41 @@ struct FocusTimerView: View {
                             systemImage: "info.circle"
                         )
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(10)
+                        .foregroundStyle(.white.opacity(0.65))
+                        .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .hudCard(cornerRadius: 14)
                     }
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Session Label")
-                            .font(.subheadline.weight(.semibold))
+                    VStack(alignment: .leading, spacing: 14) {
+                        HUDSectionHeader(title: "Session Config")
                         TextField("Deep Work, Study, Reading...", text: $sessionLabel)
                             .textFieldStyle(.roundedBorder)
 
-                        Text("Presets")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.top, 4)
+                        Text("PRESETS")
+                            .font(.system(size: 10, weight: .bold))
+                            .tracking(1.1)
+                            .foregroundStyle(.white.opacity(0.55))
                         HStack(spacing: 10) {
                             ForEach(presets, id: \.label) { preset in
+                                let active = focusMinutes == preset.focus && breakMinutes == preset.rest
                                 Button {
                                     focusMinutes = preset.focus
                                     breakMinutes = preset.rest
                                 } label: {
                                     Text(preset.label)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.subheadline.weight(.bold).monospacedDigit())
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 10)
                                         .background(
-                                            focusMinutes == preset.focus && breakMinutes == preset.rest
-                                            ? Color.indigo.opacity(0.22)
-                                            : Color(.secondarySystemFill),
+                                            active ? LoadoutTheme.crimson.opacity(0.24) : Color.white.opacity(0.06),
                                             in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                                         )
-                                        .foregroundStyle(
-                                            focusMinutes == preset.focus && breakMinutes == preset.rest
-                                            ? .indigo : .primary
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                .stroke(active ? LoadoutTheme.crimson : Color.white.opacity(0.08), lineWidth: 1)
                                         )
+                                        .foregroundStyle(active ? LoadoutTheme.pulseRed : .white)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -84,13 +84,14 @@ struct FocusTimerView: View {
                         Stepper("Round: \(roundNumber)", value: $roundNumber, in: 1...20)
                     }
                     .padding(16)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .hudCard(cornerRadius: 18)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
                 .padding(.bottom, 130)
             }
-            .navigationTitle("Focus")
+            .background(TacticalBackground())
+            .navigationTitle("FOCUS")
         }
     }
 
@@ -101,32 +102,41 @@ struct FocusTimerView: View {
             let remaining = state.map { max(0, $0.endTime.timeIntervalSince(context.date)) } ?? configuredSeconds
             let total = state.map { max(1, $0.endTime.timeIntervalSince($0.startTime)) } ?? max(1, configuredSeconds)
             let progress = min(1, max(0, remaining / total))
-            let accent: Color = isBreakPhase ? .teal : .indigo
+            let accent: Color = isBreakPhase ? LoadoutTheme.cyberCyan : LoadoutTheme.crimson
 
-            VStack(spacing: 20) {
+            VStack(spacing: 22) {
                 ZStack {
                     Circle()
-                        .stroke(accent.opacity(0.18), lineWidth: 16)
+                        .stroke(accent.opacity(0.16), style: StrokeStyle(lineWidth: 2, dash: [4, 8]))
+                        .frame(width: 242, height: 242)
+
+                    Circle()
+                        .stroke(accent.opacity(0.18), lineWidth: 14)
 
                     Circle()
                         .trim(from: 0, to: progress)
-                        .stroke(accent, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                        .stroke(accent, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                         .rotationEffect(.degrees(-90))
+                        .shadow(color: accent.opacity(0.65), radius: 10)
                         .animation(.linear(duration: 0.5), value: progress)
 
                     VStack(spacing: 4) {
                         Text(formatTime(remaining))
-                            .font(.system(size: 46, weight: .bold, design: .rounded))
+                            .font(.system(size: 46, weight: .heavy, design: .rounded))
                             .monospacedDigit()
-                        Text(state?.exerciseName ?? (isBreakPhase ? "Recovery Break" : sessionLabel))
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        Text("Round \(state?.setNumber ?? roundNumber)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white)
+                        Text((state?.exerciseName ?? (isBreakPhase ? "Recovery Break" : sessionLabel)).uppercased())
+                            .font(.system(size: 11, weight: .bold))
+                            .tracking(1.2)
+                            .foregroundStyle(accent)
+                        Text("ROUND \(state?.setNumber ?? roundNumber)")
+                            .font(.system(size: 10, weight: .bold))
+                            .tracking(1.0)
+                            .foregroundStyle(.white.opacity(0.5))
                     }
                 }
-                .frame(width: 220, height: 220)
+                .frame(width: 216, height: 216)
+                .padding(.vertical, 12)
 
                 if state != nil {
                     HStack(spacing: 10) {
@@ -134,6 +144,7 @@ struct FocusTimerView: View {
                             timerManager.adjustTimer(by: -60)
                         }
                         .buttonStyle(.bordered)
+                        .tint(.white.opacity(0.85))
                         .frame(maxWidth: .infinity)
 
                         Button("+5m") {
@@ -143,13 +154,14 @@ struct FocusTimerView: View {
                         .tint(accent)
                         .frame(maxWidth: .infinity)
 
-                        Button("End") {
+                        Button("END") {
                             timerManager.skipTimer()
                             if !isBreakPhase {
                                 roundNumber += 1
                             }
                             isBreakPhase.toggle()
                         }
+                        .fontWeight(.heavy)
                         .buttonStyle(.borderedProminent)
                         .tint(accent)
                         .frame(maxWidth: .infinity)
@@ -164,19 +176,20 @@ struct FocusTimerView: View {
                         )
                     } label: {
                         Label(
-                            isBreakPhase ? "Start Break (\(breakMinutes)m)" : "Start Focus (\(focusMinutes)m)",
+                            isBreakPhase ? "START BREAK (\(breakMinutes)M)" : "START FOCUS (\(focusMinutes)M)",
                             systemImage: "play.fill"
                         )
-                        .font(.headline)
+                        .font(.subheadline.weight(.heavy))
+                        .tracking(1.0)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 8)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(accent)
                 }
             }
             .padding(20)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .hudCard(cornerRadius: 22, accent: accent, glowing: state != nil)
         }
     }
 

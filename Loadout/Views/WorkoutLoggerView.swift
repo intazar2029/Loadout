@@ -43,18 +43,31 @@ struct WorkoutLoggerView: View {
                 Button {
                     showAddExercise = true
                 } label: {
-                    Label("Add Exercise", systemImage: "plus.circle.fill")
-                        .font(.headline)
+                    Label("ADD EXERCISE", systemImage: "plus.circle.fill")
+                        .font(.subheadline.weight(.heavy))
+                        .tracking(1.0)
+                        .foregroundStyle(LoadoutTheme.crimson)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .hudCard(cornerRadius: 16, accent: LoadoutTheme.crimson, glowing: true)
                 }
-                .tint(.orange)
+                .buttonStyle(.plain)
+
+                Button(role: .destructive) {
+                    showDiscardAlert = true
+                } label: {
+                    Label("Discard Workout", systemImage: "trash")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(LoadoutTheme.pulseRed.opacity(0.85))
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
             .padding(.bottom, 130)
         }
+        .background(TacticalBackground())
         .navigationTitle(session.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -82,22 +95,25 @@ struct WorkoutLoggerView: View {
                         Image(systemName: "ellipsis.circle")
                     }
 
-                    Button("Finish") {
+                    Button("FINISH") {
                         showFinishSheet = true
                     }
-                    .fontWeight(.bold)
-                    .tint(.green)
+                    .font(.subheadline.weight(.heavy))
+                    .foregroundStyle(LoadoutTheme.signalGreen)
                 }
             }
         }
         .sheet(isPresented: $showAddExercise) {
             addExerciseSheet
+                .preferredColorScheme(.dark)
         }
         .sheet(item: $plateCalcContext) { ctx in
             PlateCalculatorSheet(exerciseName: ctx.exerciseName, initialWeight: ctx.initialWeight)
+                .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showFinishSheet) {
             finishWorkoutSheet
+                .preferredColorScheme(.dark)
         }
         .alert("Discard Workout?", isPresented: $showDiscardAlert) {
             Button("Cancel", role: .cancel) {}
@@ -121,31 +137,37 @@ struct WorkoutLoggerView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(format: "%d:%02d", minutes, seconds))
-                        .font(.title3.weight(.bold).monospacedDigit())
-                    Text("Elapsed")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.title3.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(.white)
+                    Text("ELAPSED")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(1.0)
+                        .foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer()
                 VStack(alignment: .center, spacing: 2) {
-                    Text("\(Int(session.totalWorkingVolume)) lb")
-                        .font(.title3.weight(.bold).monospacedDigit())
-                        .foregroundStyle(.orange)
-                    Text("Working Vol.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    Text("\(Int(session.totalWorkingVolume)) LB")
+                        .font(.title3.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(LoadoutTheme.crimson)
+                        .shadow(color: LoadoutTheme.crimson.opacity(0.45), radius: 5)
+                    Text("WORKING VOL.")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(1.0)
+                        .foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("\(session.completedWorkingSetsCount)")
-                        .font(.title3.weight(.bold).monospacedDigit())
-                    Text("Sets Done")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.title3.weight(.heavy).monospacedDigit())
+                        .foregroundStyle(LoadoutTheme.signalGreen)
+                    Text("SETS DONE")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(1.0)
+                        .foregroundStyle(.white.opacity(0.5))
                 }
             }
             .padding(14)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .hudCard(cornerRadius: 16, accent: LoadoutTheme.crimson, glowing: true)
         }
     }
 
@@ -157,8 +179,9 @@ struct WorkoutLoggerView: View {
         return HStack(spacing: 0) {
             if isSuperset {
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(Color.indigo)
-                    .frame(width: 5)
+                    .fill(LoadoutTheme.cyberCyan)
+                    .frame(width: 4)
+                    .shadow(color: LoadoutTheme.cyberCyan.opacity(0.7), radius: 4)
                     .padding(.vertical, 8)
                     .padding(.trailing, 8)
             }
@@ -168,19 +191,22 @@ struct WorkoutLoggerView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(exercise.name)
-                                .font(.headline)
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(.white)
                             if isSuperset {
                                 Text("SUPERSET")
-                                    .font(.caption2.weight(.heavy))
+                                    .font(.system(size: 9, weight: .heavy))
+                                    .tracking(0.8)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.indigo.opacity(0.18), in: Capsule())
-                                    .foregroundStyle(.indigo)
+                                    .background(LoadoutTheme.cyberCyan.opacity(0.18), in: Capsule())
+                                    .foregroundStyle(LoadoutTheme.cyberCyan)
                             }
                         }
-                        Text("Rest \(exercise.restSeconds)s · Vol \(Int(exercise.workingVolume)) lb")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text("REST \(exercise.restSeconds)S · VOL \(Int(exercise.workingVolume)) LB")
+                            .font(.system(size: 10, weight: .bold))
+                            .tracking(0.7)
+                            .foregroundStyle(.white.opacity(0.5))
                     }
 
                     Spacer()
@@ -194,8 +220,8 @@ struct WorkoutLoggerView: View {
                         Image(systemName: "scalemass.fill")
                             .font(.subheadline)
                             .padding(8)
-                            .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .foregroundStyle(.orange)
+                            .background(LoadoutTheme.crimson.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .foregroundStyle(LoadoutTheme.pulseRed)
                     }
                     .accessibilityLabel("Plate Calculator")
 
@@ -243,8 +269,8 @@ struct WorkoutLoggerView: View {
                         Image(systemName: "ellipsis")
                             .font(.subheadline)
                             .padding(8)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .foregroundStyle(.primary)
+                            .background(LoadoutTheme.elevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .foregroundStyle(.white)
                     }
                 }
 
@@ -283,16 +309,18 @@ struct WorkoutLoggerView: View {
                     exercise.sets.append(nextSet)
                     try? modelContext.save()
                 } label: {
-                    Label("Add Set", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
+                    Label("ADD SET", systemImage: "plus")
+                        .font(.caption.weight(.heavy))
+                        .tracking(0.8)
+                        .foregroundStyle(.white.opacity(0.85))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .padding(.vertical, 9)
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
             .padding(14)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .hudCard(cornerRadius: 18)
         }
     }
 
@@ -305,9 +333,10 @@ struct WorkoutLoggerView: View {
                 Section {
                     Text("Weights and reps auto-fill from your most recent completed session if you have logged this exercise before.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.55))
                 }
             }
+            .tacticalListStyle()
             .navigationTitle("Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -339,6 +368,7 @@ struct WorkoutLoggerView: View {
                         .frame(minHeight: 110)
                 }
             }
+            .tacticalListStyle()
             .navigationTitle("Finish Workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -414,10 +444,10 @@ private struct SetLoggerRow: View {
 
     private var tagColor: Color {
         switch set.tag {
-        case .working: return .orange
+        case .working: return LoadoutTheme.crimson
         case .warmup: return .gray
-        case .drop: return .purple
-        case .failure: return .red
+        case .drop: return LoadoutTheme.plasmaViolet
+        case .failure: return LoadoutTheme.pulseRed
         }
     }
 
@@ -440,7 +470,11 @@ private struct SetLoggerRow: View {
                             .font(.caption2.weight(.heavy))
                     }
                     .frame(width: 34, height: 44)
-                    .background(tagColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(tagColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(tagColor.opacity(0.45), lineWidth: 0.75)
+                    )
                     .foregroundStyle(tagColor)
                 }
 
@@ -452,16 +486,17 @@ private struct SetLoggerRow: View {
                         Image(systemName: "minus")
                             .font(.headline.weight(.bold))
                             .frame(width: 36, height: 44)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
                     VStack(spacing: 0) {
                         Text(PlateCalculator.formatWeight(set.weight))
                             .font(.subheadline.weight(.bold).monospacedDigit())
+                            .foregroundStyle(.white)
                         Text("lb")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.5))
                     }
                     .frame(minWidth: 42)
 
@@ -471,7 +506,8 @@ private struct SetLoggerRow: View {
                         Image(systemName: "plus")
                             .font(.headline.weight(.bold))
                             .frame(width: 36, height: 44)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(LoadoutTheme.crimson.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .foregroundStyle(LoadoutTheme.pulseRed)
                     }
                     .buttonStyle(.plain)
                 }
@@ -486,16 +522,17 @@ private struct SetLoggerRow: View {
                         Image(systemName: "minus")
                             .font(.headline.weight(.bold))
                             .frame(width: 32, height: 44)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
                     VStack(spacing: 0) {
                         Text("\(set.reps)")
                             .font(.subheadline.weight(.bold).monospacedDigit())
+                            .foregroundStyle(.white)
                         Text("reps")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.5))
                     }
                     .frame(minWidth: 30)
 
@@ -505,7 +542,8 @@ private struct SetLoggerRow: View {
                         Image(systemName: "plus")
                             .font(.headline.weight(.bold))
                             .frame(width: 32, height: 44)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(LoadoutTheme.crimson.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .foregroundStyle(LoadoutTheme.pulseRed)
                     }
                     .buttonStyle(.plain)
                 }
@@ -518,7 +556,8 @@ private struct SetLoggerRow: View {
                     Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                         .font(.title2.weight(.semibold))
                         .frame(width: 40, height: 44)
-                        .foregroundStyle(set.isCompleted ? .green : .secondary)
+                        .foregroundStyle(set.isCompleted ? LoadoutTheme.signalGreen : .white.opacity(0.35))
+                        .shadow(color: set.isCompleted ? LoadoutTheme.signalGreen.opacity(0.55) : .clear, radius: 5)
                 }
                 .buttonStyle(.plain)
             }
@@ -526,7 +565,7 @@ private struct SetLoggerRow: View {
         .padding(.vertical, 4)
         .padding(.horizontal, 6)
         .background(
-            set.isCompleted ? Color.green.opacity(0.08) : Color.clear,
+            set.isCompleted ? LoadoutTheme.signalGreen.opacity(0.08) : Color.clear,
             in: RoundedRectangle(cornerRadius: 12, style: .continuous)
         )
     }

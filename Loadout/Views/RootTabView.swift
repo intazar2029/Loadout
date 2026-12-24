@@ -36,7 +36,7 @@ struct RootTabView: View {
                     highlightHabitsToken: highlightHabitsToken
                 )
                 .tabItem {
-                    Label("Today", systemImage: "sun.max.fill")
+                    Label("Today", systemImage: "bolt.fill")
                 }
                 .tag(LoadoutTab.today)
 
@@ -54,7 +54,7 @@ struct RootTabView: View {
 
                 AnalyticsProgressView()
                     .tabItem {
-                        Label("Progress", systemImage: "chart.bar.fill")
+                        Label("Progress", systemImage: "waveform.path.ecg")
                     }
                     .tag(LoadoutTab.progress)
 
@@ -64,7 +64,9 @@ struct RootTabView: View {
                     }
                     .tag(LoadoutTab.focus)
             }
-            .tint(.orange)
+            .tint(LoadoutTheme.crimson)
+            .toolbarBackground(LoadoutTheme.void.opacity(0.92), for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
 
             if timerManager.activeState != nil {
                 FloatingRestBar()
@@ -77,6 +79,8 @@ struct RootTabView: View {
                 WorkoutLoggerView(session: session)
             }
             .environment(timerManager)
+            .preferredColorScheme(.dark)
+            .tint(LoadoutTheme.crimson)
             .interactiveDismissDisabled(false)
         }
         .task {

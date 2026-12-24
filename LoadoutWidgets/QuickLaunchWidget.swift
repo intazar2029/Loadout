@@ -1,6 +1,15 @@
 import SwiftUI
 import WidgetKit
 
+private enum WidgetTheme {
+    static let crimson = Color(red: 1.0, green: 0.118, blue: 0.235)
+    static let pulseRed = Color(red: 1.0, green: 0.275, blue: 0.373)
+    static let cyberCyan = Color(red: 0.17, green: 0.90, blue: 1.0)
+    static let neonRose = Color(red: 1.0, green: 0.38, blue: 0.50)
+    static let void = Color(red: 0.028, green: 0.028, blue: 0.042)
+    static let carbon = Color(red: 0.095, green: 0.032, blue: 0.048)
+}
+
 struct QuickLaunchEntry: TimelineEntry {
     let date: Date
 }
@@ -48,9 +57,9 @@ private struct QuickLaunchWidgetView: View {
             smallView
                 .containerBackground(for: .widget) {
                     LinearGradient(
-                        colors: [Color(red: 0.13, green: 0.13, blue: 0.15), Color(red: 0.08, green: 0.08, blue: 0.10)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        colors: [WidgetTheme.carbon, WidgetTheme.void],
+                        startPoint: .topTrailing,
+                        endPoint: .bottomLeading
                     )
                 }
                 .widgetURL(DeepLink.startWorkout.url)
@@ -59,15 +68,15 @@ private struct QuickLaunchWidgetView: View {
             mediumView
                 .containerBackground(for: .widget) {
                     LinearGradient(
-                        colors: [Color(red: 0.13, green: 0.13, blue: 0.15), Color(red: 0.08, green: 0.08, blue: 0.10)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        colors: [WidgetTheme.carbon, WidgetTheme.void],
+                        startPoint: .topTrailing,
+                        endPoint: .bottomLeading
                     )
                 }
                 .widgetURL(DeepLink.startWorkout.url)
 
         case .accessoryInline:
-            Label("Start Loadout", systemImage: "dumbbell.fill")
+            Label("LOADOUT", systemImage: "dumbbell.fill")
                 .containerBackground(.fill.tertiary, for: .widget)
                 .widgetURL(DeepLink.startWorkout.url)
 
@@ -96,20 +105,21 @@ private struct QuickLaunchWidgetView: View {
             HStack {
                 Image(systemName: "dumbbell.fill")
                     .font(.title2.weight(.bold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(WidgetTheme.crimson)
                 Spacer()
-                Image(systemName: "arrow.up.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.6))
+                Circle()
+                    .fill(WidgetTheme.crimson)
+                    .frame(width: 7, height: 7)
             }
 
             Spacer()
 
-            Text("Loadout")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.65))
-            Text("Start\nWorkout")
-                .font(.headline.weight(.bold))
+            Text("LOADOUT")
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(1.6)
+                .foregroundStyle(WidgetTheme.pulseRed.opacity(0.9))
+            Text("START\nWORKOUT")
+                .font(.subheadline.weight(.heavy))
                 .foregroundStyle(.white)
                 .lineSpacing(1)
         }
@@ -119,19 +129,26 @@ private struct QuickLaunchWidgetView: View {
     private var mediumView: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Loadout", systemImage: "bolt.fill")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.orange)
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(WidgetTheme.crimson)
+                        .frame(width: 3, height: 12)
+                    Text("LOADOUT")
+                        .font(.caption.weight(.heavy))
+                        .tracking(1.8)
+                        .foregroundStyle(WidgetTheme.pulseRed)
+                }
                 Spacer()
-                Text("Quick Launch")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.55))
+                Text("HUD LAUNCH")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.2)
+                    .foregroundStyle(.white.opacity(0.45))
             }
 
             HStack(spacing: 10) {
-                quickTile(link: .startWorkout, title: "Workout", icon: "dumbbell.fill", color: .orange)
-                quickTile(link: .logMeal, title: "Log Meal", icon: "fork.knife", color: .green)
-                quickTile(link: .focus, title: "Focus", icon: "timer", color: .indigo)
+                quickTile(link: .startWorkout, title: "WORKOUT", icon: "dumbbell.fill", color: WidgetTheme.crimson)
+                quickTile(link: .logMeal, title: "FUEL", icon: "flame.fill", color: WidgetTheme.neonRose)
+                quickTile(link: .focus, title: "FOCUS", icon: "timer", color: WidgetTheme.cyberCyan)
             }
         }
         .padding(4)
@@ -144,12 +161,17 @@ private struct QuickLaunchWidgetView: View {
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(color)
                 Text(title)
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(0.8)
                     .foregroundStyle(.white)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(color.opacity(0.42), lineWidth: 1)
+            )
         }
     }
 }
