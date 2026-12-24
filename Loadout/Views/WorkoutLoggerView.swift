@@ -67,6 +67,7 @@ struct WorkoutLoggerView: View {
             .padding(.top, 8)
             .padding(.bottom, 130)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(TacticalBackground())
         .navigationTitle(session.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -101,6 +102,14 @@ struct WorkoutLoggerView: View {
                     .font(.subheadline.weight(.heavy))
                     .foregroundStyle(LoadoutTheme.signalGreen)
                 }
+            }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    KeyboardHelper.dismiss()
+                }
+                .fontWeight(.semibold)
+                .foregroundStyle(LoadoutTheme.pulseRed)
             }
         }
         .sheet(isPresented: $showAddExercise) {
@@ -453,7 +462,7 @@ private struct SetLoggerRow: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: 5) {
                 Menu {
                     ForEach(SetTag.allCases) { tag in
                         Button(tag.displayName) {
@@ -469,7 +478,7 @@ private struct SetLoggerRow: View {
                         Text(set.tag.shortLabel)
                             .font(.caption2.weight(.heavy))
                     }
-                    .frame(width: 34, height: 44)
+                    .frame(width: 30, height: 44)
                     .background(tagColor.opacity(0.2), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -478,34 +487,38 @@ private struct SetLoggerRow: View {
                     .foregroundStyle(tagColor)
                 }
 
-                // Weight stepper
-                HStack(spacing: 4) {
+                // Weight stepper + keyboard input
+                HStack(spacing: 3) {
                     Button {
                         set.weight = max(0, set.weight - weightStep)
+                        KeyboardHelper.dismiss()
                     } label: {
                         Image(systemName: "minus")
-                            .font(.headline.weight(.bold))
-                            .frame(width: 36, height: 44)
+                            .font(.subheadline.weight(.bold))
+                            .frame(width: 30, height: 44)
                             .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
-                    VStack(spacing: 0) {
-                        Text(PlateCalculator.formatWeight(set.weight))
-                            .font(.subheadline.weight(.bold).monospacedDigit())
-                            .foregroundStyle(.white)
-                        Text("lb")
-                            .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.5))
-                    }
-                    .frame(minWidth: 42)
+                    WeightTextField(
+                        weight: $set.weight,
+                        minWeight: 0,
+                        font: .subheadline.weight(.bold).monospacedDigit(),
+                        textColor: .white,
+                        unitLabel: "lb",
+                        minWidth: 44,
+                        maxWidth: 52,
+                        minHeight: 44,
+                        cornerRadius: 10
+                    )
 
                     Button {
                         set.weight += weightStep
+                        KeyboardHelper.dismiss()
                     } label: {
                         Image(systemName: "plus")
-                            .font(.headline.weight(.bold))
-                            .frame(width: 36, height: 44)
+                            .font(.subheadline.weight(.bold))
+                            .frame(width: 30, height: 44)
                             .background(LoadoutTheme.crimson.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .foregroundStyle(LoadoutTheme.pulseRed)
                     }
@@ -515,13 +528,13 @@ private struct SetLoggerRow: View {
                 Spacer(minLength: 2)
 
                 // Reps stepper
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
                     Button {
                         set.reps = max(0, set.reps - 1)
                     } label: {
                         Image(systemName: "minus")
-                            .font(.headline.weight(.bold))
-                            .frame(width: 32, height: 44)
+                            .font(.subheadline.weight(.bold))
+                            .frame(width: 28, height: 44)
                             .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -534,14 +547,14 @@ private struct SetLoggerRow: View {
                             .font(.caption2)
                             .foregroundStyle(.white.opacity(0.5))
                     }
-                    .frame(minWidth: 30)
+                    .frame(minWidth: 26)
 
                     Button {
                         set.reps += 1
                     } label: {
                         Image(systemName: "plus")
-                            .font(.headline.weight(.bold))
-                            .frame(width: 32, height: 44)
+                            .font(.subheadline.weight(.bold))
+                            .frame(width: 28, height: 44)
                             .background(LoadoutTheme.crimson.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .foregroundStyle(LoadoutTheme.pulseRed)
                     }
@@ -549,13 +562,14 @@ private struct SetLoggerRow: View {
                 }
 
                 Button {
+                    KeyboardHelper.dismiss()
                     set.isCompleted.toggle()
                     set.completedAt = set.isCompleted ? .now : nil
                     onCompleteToggle(set.isCompleted)
                 } label: {
                     Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                         .font(.title2.weight(.semibold))
-                        .frame(width: 40, height: 44)
+                        .frame(width: 34, height: 44)
                         .foregroundStyle(set.isCompleted ? LoadoutTheme.signalGreen : .white.opacity(0.35))
                         .shadow(color: set.isCompleted ? LoadoutTheme.signalGreen.opacity(0.55) : .clear, radius: 5)
                 }
@@ -563,7 +577,7 @@ private struct SetLoggerRow: View {
             }
         }
         .padding(.vertical, 4)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 4)
         .background(
             set.isCompleted ? LoadoutTheme.signalGreen.opacity(0.08) : Color.clear,
             in: RoundedRectangle(cornerRadius: 12, style: .continuous)

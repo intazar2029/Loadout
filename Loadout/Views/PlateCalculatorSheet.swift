@@ -29,6 +29,7 @@ struct PlateCalculatorSheet: View {
                         HStack(spacing: 16) {
                             Button {
                                 targetWeight = max(barWeight, targetWeight - 5)
+                                KeyboardHelper.dismiss()
                             } label: {
                                 Image(systemName: "minus")
                                     .font(.title2.weight(.bold))
@@ -38,12 +39,18 @@ struct PlateCalculatorSheet: View {
                             }
                             .buttonStyle(.plain)
 
-                            VStack(spacing: 2) {
-                                Text("\(PlateCalculator.formatWeight(targetWeight)) LB")
-                                    .font(.system(size: 34, weight: .heavy, design: .rounded))
-                                    .monospacedDigit()
-                                    .foregroundStyle(LoadoutTheme.pulseRed)
-                                Text("TOTAL WEIGHT")
+                            VStack(spacing: 4) {
+                                WeightTextField(
+                                    weight: $targetWeight,
+                                    minWeight: barWeight,
+                                    font: .system(size: 32, weight: .heavy, design: .rounded).monospacedDigit(),
+                                    textColor: LoadoutTheme.pulseRed,
+                                    unitLabel: nil,
+                                    minWidth: 110,
+                                    maxWidth: 170,
+                                    cornerRadius: 12
+                                )
+                                Text("TOTAL WEIGHT (LB)")
                                     .font(.system(size: 10, weight: .bold))
                                     .tracking(1.1)
                                     .foregroundStyle(.white.opacity(0.5))
@@ -52,6 +59,7 @@ struct PlateCalculatorSheet: View {
 
                             Button {
                                 targetWeight += 5
+                                KeyboardHelper.dismiss()
                             } label: {
                                 Image(systemName: "plus")
                                     .font(.title2.weight(.bold))
@@ -155,11 +163,20 @@ struct PlateCalculatorSheet: View {
                 }
             }
             .tacticalListStyle()
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Plate Calculator")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        KeyboardHelper.dismiss()
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(LoadoutTheme.pulseRed)
                 }
             }
         }
