@@ -11,6 +11,7 @@ struct LoadoutExportPayload: Codable {
     let savedMeals: [SavedMealDTO]
     let dailyTargets: [DailyTargetsDTO]
     let habits: [HabitItemDTO]
+    let cardioLogs: [CardioLogDTO]?
 
     struct WorkoutTemplateDTO: Codable {
         let id: UUID
@@ -99,6 +100,17 @@ struct LoadoutExportPayload: Codable {
         let completionDates: [Date]
         let createdAt: Date
     }
+
+    struct CardioLogDTO: Codable {
+        let id: UUID
+        let activity: String
+        let durationSeconds: Int
+        let distanceMiles: Double
+        let caloriesBurned: Int
+        let averageHeartRate: Int
+        let notes: String
+        let performedAt: Date
+    }
 }
 
 struct LoadoutExportDocument: Transferable {
@@ -122,7 +134,8 @@ enum DataExporter {
         macroEntries: [MacroLogEntry],
         savedMeals: [SavedMeal],
         dailyTargets: [DailyTargets],
-        habits: [HabitItem]
+        habits: [HabitItem],
+        cardioLogs: [CardioLog] = []
     ) -> LoadoutExportDocument? {
         let payload = LoadoutExportPayload(
             exportedAt: .now,
@@ -219,6 +232,18 @@ enum DataExporter {
                     orderIndex: habit.orderIndex,
                     completionDates: habit.completionDates,
                     createdAt: habit.createdAt
+                )
+            },
+            cardioLogs: cardioLogs.map { log in
+                .init(
+                    id: log.id,
+                    activity: log.activity.rawValue,
+                    durationSeconds: log.durationSeconds,
+                    distanceMiles: log.distanceMiles,
+                    caloriesBurned: log.caloriesBurned,
+                    averageHeartRate: log.averageHeartRate,
+                    notes: log.notes,
+                    performedAt: log.performedAt
                 )
             }
         )

@@ -33,7 +33,8 @@ struct LoadoutApp: App {
             MacroLogEntry.self,
             SavedMeal.self,
             DailyTargets.self,
-            HabitItem.self
+            HabitItem.self,
+            CardioLog.self
         ])
     }
 }

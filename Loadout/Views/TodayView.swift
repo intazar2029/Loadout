@@ -8,6 +8,8 @@ struct TodayView: View {
     @Query private var targetsList: [DailyTargets]
     @Query(filter: #Predicate<WorkoutSession> { $0.isCompleted }, sort: \WorkoutSession.completedAt, order: .reverse)
     private var completedSessions: [WorkoutSession]
+    @Query(sort: \CardioLog.performedAt, order: .reverse)
+    private var cardioLogs: [CardioLog]
 
     let onStartWorkout: () -> Void
     let onLogMeal: () -> Void
@@ -19,6 +21,8 @@ struct TodayView: View {
     @State private var newHabitIcon = "checkmark.circle.fill"
     @State private var newHabitColor = "red"
     @State private var sessionToDelete: WorkoutSession?
+    @State private var showLogCardio = false
+    @State private var cardioToEdit: CardioLog?
 
     private let iconOptions = ["checkmark.circle.fill", "bolt.fill", "drop.fill", "moon.stars.fill", "figure.walk", "figure.cooldown", "book.fill", "heart.fill"]
     private let colorOptions = ["red", "cyan", "violet", "green", "rose", "white"]
@@ -80,6 +84,14 @@ struct TodayView: View {
             }
             .sheet(isPresented: $showAddHabit) {
                 addHabitSheet
+                    .preferredColorScheme(.dark)
+            }
+            .sheet(isPresented: $showLogCardio) {
+                LogCardioSheet()
+                    .preferredColorScheme(.dark)
+            }
+            .sheet(item: $cardioToEdit) { log in
+                LogCardioSheet(existing: log)
                     .preferredColorScheme(.dark)
             }
             .alert("Delete Workout?", isPresented: Binding(
@@ -274,6 +286,13 @@ struct TodayView: View {
         }
     }
 
+    private var todayCardioMinutes: Int {
+        let totalSecs = cardioLogs
+            .filter { Calendar.current.isDateInToday($0.performedAt) }
+            .reduce(0) { $0 + $1.durationSeconds }
+        return totalSecs / 60
+    }
+
     private var recentWorkoutCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HUDSectionHeader(title: "Latest Session")
@@ -333,6 +352,53 @@ struct TodayView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .hudCard(cornerRadius: 18)
             }
+
+            HStack(spacing: 12) {
+                if let latestCardio = cardioLogs.first {
+                    Button {
+                        cardioToEdit = latestCardio
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: latestCardio.activity.systemImage)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(LoadoutTheme.cyberCyan)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(latestCardio.activity.displayName) · \(latestCardio.formattedDuration)")
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(.white)
+                                Text(todayCardioMinutes > 0 ? "\(todayCardioMinutes) min cardio today" : latestCardio.performedAt.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.55))
+                            }
+                            Spacer()
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            modelContext.delete(latestCardio)
+                            try? modelContext.save()
+                        } label: {
+                            Label("Delete Cardio", systemImage: "trash")
+                        }
+                    }
+                } else {
+                    Label("No cardio logged yet", systemImage: "figure.run")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.55))
+                    Spacer()
+                }
+
+                Button("+ Cardio") {
+                    showLogCardio = true
+                }
+                .font(.caption.weight(.heavy))
+                .buttonStyle(.borderedProminent)
+                .tint(LoadoutTheme.cyberCyan)
+                .controlSize(.small)
+            }
+            .padding(14)
+            .hudCard(cornerRadius: 18, accent: LoadoutTheme.cyberCyan)
         }
     }
 

@@ -13,15 +13,25 @@ struct AnalyticsProgressView: View {
     @Query private var savedMeals: [SavedMeal]
     @Query private var dailyTargets: [DailyTargets]
     @Query private var habits: [HabitItem]
+    @Query(sort: \CardioLog.performedAt, order: .reverse) private var cardioLogs: [CardioLog]
 
     @State private var selectedExercise: String = ""
     @State private var sessionToInspect: WorkoutSession?
     @State private var sessionToDelete: WorkoutSession?
     @State private var showClearAllConfirm = false
+    @State private var cardioToEdit: CardioLog?
+    @State private var showClearCardioConfirm = false
+    @State private var showLogCardio = false
 
     private struct WeeklyVolumePoint: Identifiable {
         let weekStart: Date
         let volume: Double
+        var id: Date { weekStart }
+    }
+
+    private struct WeeklyCardioPoint: Identifiable {
+        let weekStart: Date
+        let minutes: Double
         var id: Date { weekStart }
     }
 
@@ -90,6 +100,29 @@ struct AnalyticsProgressView: View {
         }
     }
 
+    private var weeklyCardioData: [WeeklyCardioPoint] {
+        let calendar = Calendar.current
+        guard let currentWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start else {
+            return []
+        }
+
+        var buckets: [Date: Double] = [:]
+        for offset in (0..<8).reversed() {
+            if let week = calendar.date(byAdding: .weekOfYear, value: -offset, to: currentWeek) {
+                buckets[week] = 0
+            }
+        }
+
+        for log in cardioLogs {
+            if let weekStart = calendar.dateInterval(of: .weekOfYear, for: log.performedAt)?.start,
+               buckets[weekStart] != nil {
+                buckets[weekStart, default: 0] += log.durationMinutes
+            }
+        }
+
+        return buckets.keys.sorted().map { WeeklyCardioPoint(weekStart: $0, minutes: buckets[$0] ?? 0) }
+    }
+
     private var exportDocument: LoadoutExportDocument? {
         DataExporter.buildExportDocument(
             templates: templates,
@@ -97,32 +130,44 @@ struct AnalyticsProgressView: View {
             macroEntries: macroEntries,
             savedMeals: savedMeals,
             dailyTargets: dailyTargets,
-            habits: habits
+            habits: habits,
+            cardioLogs: cardioLogs
         )
     }
 
     var body: some View {
         NavigationStack {
             List {
-                if completedSessions.isEmpty {
+                if completedSessions.isEmpty && cardioLogs.isEmpty {
                     Section {
                         VStack(spacing: 12) {
                             ContentUnavailableView(
                                 "No Workouts Yet",
                                 systemImage: "waveform.path.ecg",
-                                description: Text("Complete a workout to unlock weekly volume and estimated 1RM charts.")
+                                description: Text("Complete a lifting or cardio session to unlock analytics charts.")
                             )
-                            Button("LOAD DEMO HISTORY") {
-                                SeedData.seedDemoWorkoutHistory(context: modelContext)
+                            HStack(spacing: 10) {
+                                Button("LOAD DEMO HISTORY") {
+                                    SeedData.seedDemoWorkoutHistory(context: modelContext)
+                                }
+                                .font(.caption.weight(.heavy))
+                                .buttonStyle(.bordered)
+                                .tint(LoadoutTheme.crimson)
+
+                                Button("LOG CARDIO") {
+                                    showLogCardio = true
+                                }
+                                .font(.caption.weight(.heavy))
+                                .buttonStyle(.bordered)
+                                .tint(LoadoutTheme.cyberCyan)
                             }
-                            .font(.caption.weight(.heavy))
-                            .buttonStyle(.bordered)
-                            .tint(LoadoutTheme.crimson)
                         }
                         .padding(.vertical, 8)
                         .listRowBackground(LoadoutTheme.surface)
                     }
-                } else {
+                }
+
+                if !completedSessions.isEmpty {
                     Section("Weekly Working Volume (Excl. Warmups)") {
                         Chart(weeklyVolumeData) { point in
                             BarMark(
@@ -263,6 +308,113 @@ struct AnalyticsProgressView: View {
                     }
                 }
 
+                if !cardioLogs.isEmpty {
+                    Section("Weekly Cardio (Minutes)") {
+                        Chart(weeklyCardioData) { point in
+                            BarMark(
+                                x: .value("Week", point.weekStart, unit: .weekOfYear),
+                                y: .value("Minutes", point.minutes)
+                            )
+                            .foregroundStyle(LoadoutTheme.cyberCyan.gradient)
+                            .cornerRadius(6)
+                        }
+                        .chartYAxis {
+                            AxisMarks(position: .leading)
+                        }
+                        .chartXAxis {
+                            AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
+                                AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                            }
+                        }
+                        .frame(height: 180)
+                        .padding(.vertical, 8)
+                        .listRowBackground(LoadoutTheme.surface)
+                    }
+
+                    Section {
+                        ForEach(cardioLogs) { log in
+                            Button {
+                                cardioToEdit = log
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: log.activity.systemImage)
+                                        .font(.title3.weight(.semibold))
+                                        .foregroundStyle(LoadoutTheme.cyberCyan)
+                                        .frame(width: 28)
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        HStack {
+                                            Text(log.activity.displayName)
+                                                .font(.headline.weight(.bold))
+                                                .foregroundStyle(.white)
+                                            Spacer()
+                                            Text(log.performedAt, format: .dateTime.month(.abbreviated).day().year())
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(LoadoutTheme.cyberCyan)
+                                        }
+                                        HStack(spacing: 10) {
+                                            Text(log.formattedDuration)
+                                            if let dist = log.formattedDistance {
+                                                Text("· \(dist)")
+                                            }
+                                            if let pace = log.paceOrSpeedLabel {
+                                                Text("· \(pace)")
+                                            }
+                                            if log.caloriesBurned > 0 {
+                                                Text("· \(log.caloriesBurned) kcal")
+                                            }
+                                            if log.averageHeartRate > 0 {
+                                                Text("· \(log.averageHeartRate) bpm")
+                                            }
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(.white.opacity(0.6))
+                                        if !log.notes.isEmpty {
+                                            Text(log.notes)
+                                                .font(.caption)
+                                                .foregroundStyle(.white.opacity(0.5))
+                                                .lineLimit(2)
+                                        }
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                            .contextMenu {
+                                Button {
+                                    cardioToEdit = log
+                                } label: {
+                                    Label("Edit Cardio", systemImage: "pencil")
+                                }
+                                Button(role: .destructive) {
+                                    modelContext.delete(log)
+                                    try? modelContext.save()
+                                } label: {
+                                    Label("Delete Cardio", systemImage: "trash")
+                                }
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    modelContext.delete(log)
+                                    try? modelContext.save()
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                            .listRowBackground(LoadoutTheme.surface)
+                        }
+                    } header: {
+                        HStack {
+                            Text("Cardio History")
+                            Spacer()
+                            Button("Clear All", role: .destructive) {
+                                showClearCardioConfirm = true
+                            }
+                            .font(.caption.weight(.bold))
+                            .textCase(nil)
+                        }
+                    }
+                }
+
                 Section("Data Safety & Backup") {
                     if let doc = exportDocument {
                         ShareLink(
@@ -286,6 +438,25 @@ struct AnalyticsProgressView: View {
             .sheet(item: $sessionToInspect) { session in
                 SessionDetailSheet(session: session)
                     .preferredColorScheme(.dark)
+            }
+            .sheet(item: $cardioToEdit) { log in
+                LogCardioSheet(existing: log)
+                    .preferredColorScheme(.dark)
+            }
+            .sheet(isPresented: $showLogCardio) {
+                LogCardioSheet()
+                    .preferredColorScheme(.dark)
+            }
+            .alert("Clear All Cardio History?", isPresented: $showClearCardioConfirm) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete All", role: .destructive) {
+                    for log in cardioLogs {
+                        modelContext.delete(log)
+                    }
+                    try? modelContext.save()
+                }
+            } message: {
+                Text("This permanently deletes all \(cardioLogs.count) cardio sessions.")
             }
             .alert("Delete Workout?", isPresented: Binding(
                 get: { sessionToDelete != nil },

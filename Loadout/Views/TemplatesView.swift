@@ -9,6 +9,8 @@ struct TemplatesView: View {
     private var completedSessions: [WorkoutSession]
     @Query(filter: #Predicate<WorkoutSession> { !$0.isCompleted }, sort: \WorkoutSession.startedAt, order: .reverse)
     private var activeSessions: [WorkoutSession]
+    @Query(sort: \CardioLog.performedAt, order: .reverse)
+    private var cardioLogs: [CardioLog]
 
     @Binding var activeSessionToShow: WorkoutSession?
 
@@ -16,6 +18,8 @@ struct TemplatesView: View {
     @State private var templateToEdit: WorkoutTemplate?
     @State private var sessionToDiscard: WorkoutSession?
     @State private var templateToDelete: WorkoutTemplate?
+    @State private var showLogCardio = false
+    @State private var cardioToEdit: CardioLog?
 
     var body: some View {
         NavigationStack {
@@ -79,6 +83,85 @@ struct TemplatesView: View {
                             .foregroundStyle(LoadoutTheme.crimson)
                     }
                     .listRowBackground(LoadoutTheme.surface)
+
+                    Button {
+                        showLogCardio = true
+                    } label: {
+                        Label("LOG CARDIO SESSION", systemImage: "figure.run")
+                            .font(.subheadline.weight(.heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(LoadoutTheme.cyberCyan)
+                    }
+                    .listRowBackground(LoadoutTheme.surface)
+                }
+
+                if !cardioLogs.isEmpty {
+                    Section("Recent Cardio") {
+                        ForEach(cardioLogs.prefix(3)) { log in
+                            Button {
+                                cardioToEdit = log
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: log.activity.systemImage)
+                                        .font(.title3.weight(.semibold))
+                                        .foregroundStyle(LoadoutTheme.cyberCyan)
+                                        .frame(width: 28)
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(log.activity.displayName)
+                                            .font(.body.weight(.bold))
+                                            .foregroundStyle(.white)
+                                        HStack(spacing: 8) {
+                                            Text(log.formattedDuration)
+                                            if let dist = log.formattedDistance {
+                                                Text("· \(dist)")
+                                            }
+                                            if let pace = log.paceOrSpeedLabel {
+                                                Text("· \(pace)")
+                                            }
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(.white.opacity(0.6))
+                                    }
+
+                                    Spacer()
+
+                                    VStack(alignment: .trailing, spacing: 2) {
+                                        Text(log.performedAt, format: .dateTime.month(.abbreviated).day())
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(LoadoutTheme.cyberCyan)
+                                        if log.caloriesBurned > 0 {
+                                            Text("\(log.caloriesBurned) kcal")
+                                                .font(.caption2.monospacedDigit())
+                                                .foregroundStyle(.white.opacity(0.5))
+                                        }
+                                    }
+                                }
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    modelContext.delete(log)
+                                    try? modelContext.save()
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                            .contextMenu {
+                                Button {
+                                    cardioToEdit = log
+                                } label: {
+                                    Label("Edit Cardio", systemImage: "pencil")
+                                }
+                                Button(role: .destructive) {
+                                    modelContext.delete(log)
+                                    try? modelContext.save()
+                                } label: {
+                                    Label("Delete Cardio", systemImage: "trash")
+                                }
+                            }
+                            .listRowBackground(LoadoutTheme.surface)
+                        }
+                    }
                 }
 
                 Section("Workout Templates") {
@@ -176,6 +259,14 @@ struct TemplatesView: View {
             }
             .sheet(item: $templateToEdit) { template in
                 TemplateEditorSheet(template: template)
+                    .preferredColorScheme(.dark)
+            }
+            .sheet(isPresented: $showLogCardio) {
+                LogCardioSheet()
+                    .preferredColorScheme(.dark)
+            }
+            .sheet(item: $cardioToEdit) { log in
+                LogCardioSheet(existing: log)
                     .preferredColorScheme(.dark)
             }
             .alert("Discard Active Workout?", isPresented: Binding(
